@@ -1,0 +1,39 @@
+# Self-contained container run config for yalt/mechflow.
+#
+# Unattended container jobs read this file and run the full lifecycle from a
+# clean clone (install -> build -> verify) without stalling. Layout mirrors the
+# Dockerfile: node:22-slim, pnpm 9, repo mounted at /app.
+#
+# The verify command is repo-relative: it runs from the repository root with
+# any working directory, so it passes in a clean clone where node and pnpm are
+# provisioned by the container image but node_modules is not yet installed.
+
+[run]
+image = "node:22-slim"
+workdir = "/app"
+node_version = "22"
+package_manager = "pnpm"
+package_manager_version = "9.15.0"
+
+[install]
+# Frozen install from the lockfile so a clean clone is reproducible. corepack
+# provisions pnpm on demand; the lockfile pins every dependency version.
+command = "corepack enable && corepack prepare pnpm@9.15.0 --activate && pnpm install --frozen-lockfile"
+lockfile = "pnpm-lock.yaml"
+
+[build]
+# Build every package so workspace cross-package imports (@mechflow/core,
+# @mechflow/files) resolve to dist/ before tests run.
+command = "pnpm -r --bail run build"
+
+[verify]
+# Repo-relative verify command. Runs from the repository root in a clean clone:
+# install deps, build packages, run workspace tests + lint (JS), then the repo
+# test harness (Python). Self-contained, so it does not stall an unattended job.
+command = "pnpm install --frozen-lockfile && pnpm -r build && npm test && npx eslint . && pytest -q"
+
+[verify.sub_commands]
+install = "pnpm install --frozen-lockfile"
+build = "pnpm -r build"
+js = "npm test && npx eslint ."
+python = "pytest -q"
