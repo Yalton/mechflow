@@ -3,7 +3,7 @@
     "agent-tool",
     "web-service"
   ],
-  "verify_command": "npm test && npx eslint .",
+  "verify_command": "pnpm install --frozen-lockfile && pnpm -r build && npm test && npx eslint . && pytest -q",
   "git_authority": {
     "commit": "agent",
     "push_branch": "agent",
