@@ -19,12 +19,4 @@ export default defineConfig({
       },
     },
   },
-  test: {
-    environment: "jsdom",
-    globals: true,
-    // The first test in a file pays for the cold first render (React Flow,
-    // JIT warm-up): about 0.3 s alone, but over 3 s when `pnpm -r test` runs
-    // every package at once, close to the 5 s default (mechflow-6gv).
-    testTimeout: 15_000,
-  },
 });

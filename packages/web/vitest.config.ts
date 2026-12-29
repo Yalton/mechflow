@@ -15,12 +15,14 @@ export default defineConfig({
     // jsdom env for the React-rendering tests. Without it vitest defaults to
     // `node`, and `render(<App />)` crashes with `document is not defined`.
     environment: 'jsdom',
-    // Inject globals (expect/vi/describe/it...). The sibling `vite.config.ts`
-    // also sets `globals: true`, but its `test` block is not carried into the
-    // injected environment, so tests that use global `expect` (e.g. the
-    // `_probe*` diagnostics) throw `ReferenceError: expect is not defined`.
+    // Inject globals (expect/vi/describe/it...). Tests use the global
+    // `expect` without importing it.
     globals: true,
     setupFiles: ['./test/setupAfterEnv.ts'],
+    // The first test in a file pays for the cold first render (React Flow,
+    // JIT warm-up): about 0.3 s alone, but over 3 s when `pnpm -r test` runs
+    // every package at once, close to the 5 s default (mechflow-6gv).
+    testTimeout: 15_000,
     maxWorkers: workerCount(),
   },
 });

@@ -83,13 +83,19 @@ function modelUrl(path: string): string {
   return `/api/models/${encodeURIComponent(path)}`;
 }
 
+/** An error naming what failed and, when the server gave one, the reason. */
+async function failure(what: string, res: Response): Promise<Error> {
+  const reason = await res.json().then((body: { error?: unknown } | null) => body?.error, () => undefined);
+  return new Error(`${what}: ${typeof reason === "string" ? reason : res.status}`);
+}
+
 /** List all models (`GET /api/models`). */
 export async function fetchModels(
   fetchImpl: typeof fetch = fetch,
 ): Promise<ModelList> {
   const res = await fetchImpl("/api/models");
   if (!res.ok) {
-    throw new Error(`failed to list models: ${res.status}`);
+    throw await failure(`failed to list models`, res);
   }
   return (await res.json()) as ModelList;
 }
@@ -102,7 +108,7 @@ export async function createFolder(path: string, fetchImpl: typeof fetch = fetch
     body: JSON.stringify({ path }),
   });
   if (res.status === 409) throw new Error(`${path} already exists`);
-  if (!res.ok) throw new Error(`failed to create folder ${path}: ${res.status}`);
+  if (!res.ok) throw await failure(`failed to create folder ${path}`, res);
 }
 
 /** Rename or move a folder, models and all. */
@@ -113,7 +119,7 @@ export async function renameFolder(path: string, to: string, fetchImpl: typeof f
     body: JSON.stringify({ path, to }),
   });
   if (res.status === 409) throw new Error(`${to} already exists`);
-  if (!res.ok) throw new Error(`failed to rename folder ${path}: ${res.status}`);
+  if (!res.ok) throw await failure(`failed to rename folder ${path}`, res);
 }
 
 /** Delete a folder; the server refuses one that still holds files. */
@@ -124,7 +130,7 @@ export async function deleteFolder(path: string, fetchImpl: typeof fetch = fetch
     body: JSON.stringify({ path }),
   });
   if (res.status === 409) throw new Error(`${path} is not empty: move or delete its models first`);
-  if (!res.ok) throw new Error(`failed to delete folder ${path}: ${res.status}`);
+  if (!res.ok) throw await failure(`failed to delete folder ${path}`, res);
 }
 
 /** Fetch a model by repo-relative path. */
@@ -134,7 +140,7 @@ export async function fetchModel(
 ): Promise<ModelResponse> {
   const res = await fetchImpl(modelUrl(path));
   if (!res.ok) {
-    throw new Error(`failed to fetch ${path}: ${res.status}`);
+    throw await failure(`failed to fetch ${path}`, res);
   }
   return (await res.json()) as ModelResponse;
 }
@@ -151,7 +157,7 @@ export async function fetchReport(
 ): Promise<Report> {
   const res = await fetchImpl(reportUrl(path));
   if (!res.ok) {
-    throw new Error(`failed to fetch report for ${path}: ${res.status}`);
+    throw await failure(`failed to fetch report for ${path}`, res);
   }
   return (await res.json()) as Report;
 }
@@ -182,7 +188,7 @@ export async function saveModel(
     throw new ConflictError(path, conflict.loaded, conflict.hash, conflict.yaml);
   }
   if (!res.ok) {
-    throw new Error(`failed to save ${path}: ${res.status}`);
+    throw await failure(`failed to save ${path}`, res);
   }
   return (await res.json()) as PutResult;
 }
@@ -198,7 +204,7 @@ export async function createModel(
     headers: { "content-type": "text/plain", "if-none-match": "*" },
     body: yaml,
   });
-  if (!res.ok) throw new Error(`failed to create ${path}: ${res.status}`);
+  if (!res.ok) throw await failure(`failed to create ${path}`, res);
   return (await res.json()) as PutResult;
 }
 
@@ -214,7 +220,7 @@ export async function renameModel(
     headers: { "content-type": "application/json", ...(ifMatch ? { "if-match": ifMatch } : {}) },
     body: JSON.stringify({ path: destination }),
   });
-  if (!res.ok) throw new Error(`failed to rename ${path}: ${res.status}`);
+  if (!res.ok) throw await failure(`failed to rename ${path}`, res);
 }
 
 /** Delete a model, checking the loaded hash when provided. */
@@ -227,5 +233,5 @@ export async function deleteModel(
     method: "DELETE",
     headers: ifMatch ? { "if-match": ifMatch } : undefined,
   });
-  if (!res.ok) throw new Error(`failed to delete ${path}: ${res.status}`);
+  if (!res.ok) throw await failure(`failed to delete ${path}`, res);
 }

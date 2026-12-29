@@ -421,6 +421,21 @@ export function putBodyToYaml(
   return { yaml: serializeModelYaml(model as Model) };
 }
 
+/** What to tell the user about a failure; unknown ones go to the log only. */
+function describeFailure(error: unknown): string {
+  switch ((error as NodeJS.ErrnoException | null)?.code) {
+    case "EACCES":
+    case "EPERM":
+    case "EROFS":
+      return "mechflow is not allowed to read or write this in the models folder. Check the folder's permissions.";
+    case "ENOSPC":
+    case "EDQUOT":
+      return "the disk holding the models folder is full.";
+    default:
+      return "internal error";
+  }
+}
+
 const API_MODELS_PREFIX = "/api/models/";
 
 function readArchiveBody(req: IncomingMessage): Promise<Uint8Array | null> {
@@ -557,8 +572,9 @@ export function createRequestHandler(
       }
 
       handleStatic(webDist, pathname, res);
-    } catch {
-      sendError(res, 500, "internal error");
+    } catch (error) {
+      console.error(error);
+      sendError(res, 500, describeFailure(error));
     }
   };
 }

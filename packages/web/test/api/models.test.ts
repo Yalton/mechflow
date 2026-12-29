@@ -58,11 +58,19 @@ describe("fetchModel", () => {
 
   it("throws when the server is not ok", async () => {
     const fetchImpl = fakeFetch(fakeResponse(404, { error: "not found" })) as unknown as typeof fetch;
-    await expect(fetchModel("missing.yaml", fetchImpl)).rejects.toThrow(/404/);
+    await expect(fetchModel("missing.yaml", fetchImpl)).rejects.toThrow(/not found/);
   });
 });
 
 describe("saveModel", () => {
+  it("passes on the server's reason for a failed save", async () => {
+    const refuse = (body: string) => (async () => new Response(body, { status: 500 })) as typeof fetch;
+    await expect(saveModel("m.yaml", "name: X", undefined, refuse('{"error":"the disk is full"}')))
+      .rejects.toThrow("failed to save m.yaml: the disk is full");
+    await expect(saveModel("m.yaml", "name: X", undefined, refuse("<html>")))
+      .rejects.toThrow("failed to save m.yaml: 500");
+  });
+
   it("sends content-type and returns the written hash", async () => {
     const fetchImpl = fakeFetch(
       fakeResponse(200, { ok: true, model: { name: "X" }, hash: "def456" }),

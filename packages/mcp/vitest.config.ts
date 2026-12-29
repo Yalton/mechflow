@@ -16,5 +16,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["test/**/*.test.ts"],
+    // The searches take under a second alone, but over 5 s on a busy machine.
+    testTimeout: 30_000,
   },
 });

@@ -31,6 +31,8 @@ export function attachWebSocketServer(server: HttpServer, access: AccessCheck): 
       done(refusal === null, 403, refusal ?? undefined);
     },
   });
+  // It repeats the HTTP server's own errors, such as a busy port; bin.ts reports those.
+  wss.on("error", () => undefined);
 
   wss.on("connection", (ws) => {
     const drop = (): void => {

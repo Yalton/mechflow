@@ -1,5 +1,6 @@
 import http from "node:http";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createAccessCheck, type AccessCheck } from "./access.js";
 import { createRequestHandler } from "./api.js";
 import { createWatcher } from "./watch.js";
@@ -11,14 +12,15 @@ export const PACKAGE = "@mechflow/server";
 export interface ServerOptions {
   /** Directory scanned for model YAML files (default: `<cwd>/models`). */
   modelsRoot?: string;
-  /** Directory served as static files (default: `<cwd>/packages/web/dist`). */
+  /** Directory served as static files (default: the web package's build). */
   webDist?: string;
   /** Extra host names a browser may use to reach the server. */
   allowedHosts?: string[];
 }
 
 export const DEFAULT_MODELS_ROOT = join(process.cwd(), "models");
-export const DEFAULT_WEB_DIST = join(process.cwd(), "packages", "web", "dist");
+/** The web build next to this package, wherever the server is started from. */
+export const DEFAULT_WEB_DIST = fileURLToPath(new URL("../../web/dist", import.meta.url));
 
 /**
  * Build the mechflow request handler for the given roots. The returned server
