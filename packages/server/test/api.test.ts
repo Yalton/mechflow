@@ -141,8 +141,8 @@ describe("path helpers", () => {
   });
 
   it("resolves a normal relative path inside the root", () => {
-    const abs = resolveModelPath("/root/models", "sub/nested.yaml");
-    expect(abs).toBe(join("/root/models", "sub", "nested.yaml"));
+    const abs = resolveModelPath(modelsRoot, "sub/nested.yaml");
+    expect(abs).toBe(join(modelsRoot, "sub", "nested.yaml"));
   });
 
   it("lists models recursively and sorted", () => {

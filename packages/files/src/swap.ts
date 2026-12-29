@@ -1,7 +1,10 @@
 import {
+  closeSync,
+  constants,
   existsSync,
   linkSync,
   mkdirSync,
+  openSync,
   readdirSync,
   readFileSync,
   renameSync,
@@ -23,8 +26,8 @@ import { hashYaml, hashesMatch } from "./hash.js";
  * atomic `rename` (so no later writer can change what we compare), checks its
  * hash, and publishes with `link`, which fails rather than replacing a file
  * another writer created in the meantime. Either way at most one writer wins
- * and the loser sees a conflict. No lock files, so a crashed writer cannot
- * wedge the others; at worst it leaves a hidden temp file behind.
+ * and the loser sees a conflict. No lock file outlives its writer, so a crash
+ * cannot wedge the others; at worst it leaves a hidden temp file behind.
  *
  * The cost is a brief window where the model path does not exist. Readers use
  * {@link readModelText}, which retries through it, and the watcher debounces
@@ -59,16 +62,16 @@ export function compareAndSwapFileSync(
   writeFileSync(tmp, data, "utf8");
   try {
     if (expected === undefined) {
-      renameSync(tmp, target);
+      retryWhileBusy(() => renameSync(tmp, target));
       return { ok: true, hash: hashYaml(data) };
     }
     if (expected === null) return publish(tmp, target, data);
 
     const staged = asidePath(target);
-    if (!retryOnMissing(() => renameSync(target, staged))) return conflict(target);
+    if (!retryOnMissing(() => moveAside(target, staged))) return conflict(target);
     let keepStaged = false;
     try {
-      if (!hashesMatch(hashYaml(readFileSync(staged, "utf8")), expected)) {
+      if (!hashesMatch(hashYaml(retryWhileBusy(() => readFileSync(staged, "utf8"))), expected)) {
         // Put it back unless another writer already published a newer file,
         // which would have replaced this one anyway.
         linkIfAbsent(staged, target);
@@ -85,10 +88,42 @@ export function compareAndSwapFileSync(
       }
       throw error;
     } finally {
-      if (!keepStaged && existsSync(staged)) unlinkSync(staged);
+      if (!keepStaged && existsSync(staged)) retryWhileBusy(() => unlinkSync(staged));
     }
   } finally {
-    if (existsSync(tmp)) unlinkSync(tmp);
+    if (existsSync(tmp)) retryWhileBusy(() => unlinkSync(tmp));
+  }
+}
+
+/**
+ * Windows' FILE_FLAG_DELETE_ON_CLOSE, as Node's open flags spell it
+ * (UV_FS_O_TEMPORARY). Node passes it on but has no constant for it.
+ */
+const WINDOWS_DELETE_ON_CLOSE = 0x0040;
+
+/**
+ * Move a model to its {@link asidePath}, out of reach of later writers.
+ *
+ * On Windows two renames of the same file can both report success, and both
+ * writers would then think they hold the model, so a guard file admits one at a
+ * time. Windows deletes it when its handle closes, also when the writer
+ * crashes. It is named like a temp file so the watcher, exports and recovery
+ * ignore it.
+ *
+ * The guard comes from the livebyalone/mechflow fork (MIT licence, see LICENSE).
+ */
+export function moveAside(target: string, staged: string): void {
+  if (process.platform !== "win32") {
+    renameSync(target, staged);
+    return;
+  }
+  const guard = join(dirname(target), `.${basename(target)}.tmp-0-0`);
+  const flags = constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY | WINDOWS_DELETE_ON_CLOSE;
+  const fd = retryWhileBusy(() => openSync(guard, flags), GUARD_TAKEN);
+  try {
+    retryWhileBusy(() => renameSync(target, staged));
+  } finally {
+    closeSync(fd);
   }
 }
 
@@ -104,7 +139,7 @@ export function writeFileAtomicSync(target: string, data: string): void {
  */
 export function readModelText(target: string): string | null {
   let text: string | null = null;
-  const read = (): boolean => retryOnMissing(() => (text = readFileSync(target, "utf8")));
+  const read = (): boolean => retryOnMissing(() => (text = retryWhileBusy(() => readFileSync(target, "utf8"))));
   return read() || (recoverStaleModel(target) && read()) ? text : null;
 }
 
@@ -114,7 +149,7 @@ export function readModelText(target: string): string | null {
  */
 export function isModelFileSync(target: string): boolean {
   let file = false;
-  const check = (): boolean => retryOnMissing(() => (file = statSync(target).isFile()));
+  const check = (): boolean => retryOnMissing(() => (file = retryWhileBusy(() => statSync(target).isFile())));
   return (check() || (recoverStaleModel(target) && check())) && file;
 }
 
@@ -277,6 +312,28 @@ function retryOnMissing(op: () => void): boolean {
   }
 }
 
+/** What Windows reports while another program has the file open or is removing it. */
+const WINDOWS_BUSY = ["EPERM", "EACCES", "EBUSY"];
+/** The same, for the guard file of {@link moveAside}: it also exists while held. */
+const GUARD_TAKEN = [...WINDOWS_BUSY, "EEXIST"];
+
+/**
+ * Run `op`, retrying with backoff while Windows reports the file as in use.
+ * Elsewhere the same codes mean a real permission problem and throw at once.
+ */
+function retryWhileBusy<T>(op: () => T, codes = WINDOWS_BUSY): T {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return op();
+    } catch (error) {
+      const delay = MISSING_BACKOFF_MS[attempt];
+      const busy = process.platform === "win32" && codes.includes((error as NodeJS.ErrnoException).code ?? "");
+      if (!busy || delay === undefined) throw error;
+      Atomics.wait(sleeper, 0, 0, delay);
+    }
+  }
+}
+
 function publish(tmp: string, target: string, data: string): SwapResult {
   return linkIfAbsent(tmp, target) ? { ok: true, hash: hashYaml(data) } : conflict(target);
 }
@@ -284,7 +341,7 @@ function publish(tmp: string, target: string, data: string): SwapResult {
 /** Hard-link `source` to `target`; false if `target` already exists. */
 function linkIfAbsent(source: string, target: string): boolean {
   try {
-    linkSync(source, target);
+    retryWhileBusy(() => linkSync(source, target));
     return true;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;

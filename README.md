@@ -46,6 +46,9 @@ You need [Node](https://nodejs.org) 22 or later, git, and
 [pnpm](https://pnpm.io). If you do not have pnpm yet, `npm install -g pnpm@9`
 installs it.
 
+Linux and Windows are supported: every change is built and tested on both.
+macOS should work but is not tested.
+
 ```bash
 git clone https://github.com/Yalton/mechflow.git
 cd mechflow

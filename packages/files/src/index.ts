@@ -5,6 +5,7 @@ export {
   DEAD_WRITER_SWAP_MS,
   isStaleSwapFile,
   isModelFileSync,
+  moveAside,
   parseSwapFileName,
   readModelText,
   recoverStaleModel,

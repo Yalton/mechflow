@@ -2,27 +2,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as fs from "node:fs";
 import { mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 /**
- * Lets a test run a second writer at an exact point inside a swap: right after
- * the swap moves the current file aside (the window where the old
- * compare-then-rename lost writes). The hook fires once, then clears itself.
+ * Lets a test run a second writer at an exact point inside a swap: when the
+ * swap has moved the current file aside and is about to compare it (the window
+ * where the old compare-then-rename lost writes). The hook fires once, then
+ * clears itself.
  */
 const hooks = vi.hoisted(() => ({ afterStage: null as null | ((staged: string) => void) }));
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs")>();
   return {
     ...actual,
-    renameSync: (from: fs.PathLike, to: fs.PathLike) => {
-      actual.renameSync(from, to);
-      // The staging rename moves the model itself (not a temp file) aside.
-      if (hooks.afterStage && !String(from).includes(".tmp-")) {
+    readFileSync: ((path: string, encoding: "utf8") => {
+      if (hooks.afterStage && String(path).includes(".aside-")) {
         const hook = hooks.afterStage;
         hooks.afterStage = null;
-        hook(String(to));
+        hook(path);
       }
-    },
+      return actual.readFileSync(path, encoding);
+    }) as typeof actual.readFileSync,
   };
 });
 
@@ -139,7 +139,7 @@ describe("compareAndSwapFileSync", () => {
     expectNoLeftovers();
   });
 
-  it.skipIf(process.getuid?.() === 0)("puts the model back when the swap fails after moving it aside", () => {
+  it.skipIf(process.getuid?.() === 0 || process.platform === "win32")("puts the model back when the swap fails after moving it aside", () => {
     writeFileSync(target, "base");
     // Reading the staged file then fails, inside the swap's compare step.
     hooks.afterStage = (staged) => fs.chmodSync(staged, 0o000);
@@ -246,7 +246,8 @@ describe("readModelText", () => {
 
 describe("helpers", () => {
   it("names temp files the way the watcher ignores them", () => {
-    expect(tempPath(target)).toMatch(/\/\.model\.yaml\.tmp-\d+-[0-9a-f-]+$/);
+    expect(dirname(tempPath(target))).toBe(dir);
+    expect(basename(tempPath(target))).toMatch(/^\.model\.yaml\.tmp-\d+-[0-9a-f-]+$/);
   });
 
   it("matches If-Match values with quotes and case", () => {

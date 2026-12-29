@@ -1,4 +1,4 @@
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { zipSync, unzipSync } from "fflate";
 import { isStaleSwapFile, parseSwapFileName, readModelText, recoverStaleModel } from "@mechflow/files";
@@ -149,6 +149,28 @@ function buildArchive(modelsRoot: string, path: string, kind: ArchiveKind): Uint
   return zip;
 }
 
+/** Move a finished folder into place without replacing one that already exists. */
+function publishFolder(staged: string, target: string): void {
+  // A POSIX rename silently replaces an empty folder, so claim the name first.
+  // Windows refuses to rename onto any folder, so the rename itself is the claim.
+  const claim = process.platform !== "win32";
+  if (claim) {
+    try { mkdirSync(target); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "EEXIST") throw new ArchiveError("destination already exists", 409);
+      throw error;
+    }
+  }
+  try { renameSync(staged, target); }
+  catch (error) {
+    if (!claim && existsSync(target)) throw new ArchiveError("destination already exists", 409);
+    if (claim) {
+      try { rmdirSync(target); } catch { /* another writer used the destination; preserve its files */ }
+    }
+    throw error;
+  }
+}
+
 /** Import into a new game, or place a folder under an existing game. */
 export function importArchive(modelsRoot: string, data: Uint8Array, game?: string): string {
   if (data.byteLength > MAX_ARCHIVE_BYTES) throw new ArchiveError("archive is too large", 413);
@@ -209,16 +231,7 @@ export function importArchive(modelsRoot: string, data: Uint8Array, game?: strin
         writeFileSync(abs, value, { flag: "wx" });
       }
     }
-    try { mkdirSync(target); }
-    catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "EEXIST") throw new ArchiveError("destination already exists", 409);
-      throw error;
-    }
-    try { renameSync(staged, target); }
-    catch (error) {
-      try { rmdirSync(target); } catch { /* another writer used the destination; preserve its files */ }
-      throw error;
-    }
+    publishFolder(staged, target);
   } finally {
     rmSync(staged, { recursive: true, force: true });
   }
