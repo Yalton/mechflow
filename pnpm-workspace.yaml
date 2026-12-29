@@ -1,2 +1,9 @@
 packages:
   - "packages/*"
+
+# Dependencies allowed to run install scripts. pnpm 10 reads the first list,
+# pnpm 11 and later the second; without them the install ends in an error.
+onlyBuiltDependencies:
+  - esbuild
+allowBuilds:
+  esbuild: true

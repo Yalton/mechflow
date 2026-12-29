@@ -19,6 +19,7 @@
     "mcp"
   ],
   "private": true,
+  "packageManager": "pnpm@9.15.0",
   "type": "module",
   "description": "Mechflow — a browser-based systems modelling and analysis tool for game design, with an MCP server so agents can build and analyse models.",
   "scripts": {

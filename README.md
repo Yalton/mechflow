@@ -42,7 +42,9 @@ side show up in the other within about a second.
 
 ## Quick start
 
-You need Node 22 or later and [pnpm](https://pnpm.io) 9.
+You need [Node](https://nodejs.org) 22 or later, git, and
+[pnpm](https://pnpm.io). If you do not have pnpm yet, `npm install -g pnpm@9`
+installs it.
 
 ```bash
 git clone https://github.com/Yalton/mechflow.git

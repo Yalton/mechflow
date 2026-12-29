@@ -5,7 +5,8 @@ all welcome.
 
 ## Setup
 
-You need Node 22 or later and pnpm 9.
+You need Node 22 or later and pnpm (`npm install -g pnpm@9` installs it; newer
+versions work too).
 
 ```bash
 pnpm install
