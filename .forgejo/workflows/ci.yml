@@ -21,3 +21,5 @@ jobs:
       - run: pnpm -r typecheck
       - run: pnpm -r lint
       - run: pnpm -r test
+      - run: node scripts/pack-release.mjs
+      - run: node scripts/smoke-release.mjs

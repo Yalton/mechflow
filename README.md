@@ -42,12 +42,22 @@ side show up in the other within about a second.
 
 ## Quick start
 
-You need [Node](https://nodejs.org) 22 or later, git, and
-[pnpm](https://pnpm.io). If you do not have pnpm yet, `npm install -g pnpm@9`
-installs it.
+With [Node](https://nodejs.org) 22 or later, one command starts mechflow:
 
-Linux and Windows are supported: every change is built and tested on both.
-macOS should work but is not tested.
+```bash
+npx https://github.com/Yalton/mechflow/releases/download/v0.1.0/mechflow-0.1.0.tgz
+```
+
+Open <http://localhost:3000>. mechflow works on the `models` folder where you
+ran the command, and creates it with example models if there is none.
+
+Linux and Windows are supported: every change is built, tested and started on
+both. macOS should work but is not tested.
+
+### From source
+
+You also need git and [pnpm](https://pnpm.io). If you do not have pnpm yet,
+`npm install -g pnpm@9` installs it.
 
 ```bash
 git clone https://github.com/Yalton/mechflow.git
@@ -59,7 +69,9 @@ node packages/server/dist/bin.js --models models
 
 Open <http://localhost:3000> and pick a model from `models/examples/`.
 
-Server options:
+### Options
+
+Both ways of starting mechflow take these:
 
 - `--models <dir>` sets the folder of YAML models (default `./models`).
 - `--port <n>` sets the port (default 3000).
@@ -70,8 +82,7 @@ Server options:
 
 The server listens on 127.0.0.1 only and has no authentication, so it is
 meant for your own machine. It answers only its own web page and programs that
-are not web pages, such as scripts and the MCP server. It serves `packages/web/dist` relative to the
-current directory, so start it from the repository root.
+are not web pages, such as scripts and the MCP server.
 
 ### With Docker
 
@@ -80,7 +91,12 @@ docker compose up --build
 ```
 
 This mounts `./models` into the container, so browser saves land in your
-files. The port is published on 127.0.0.1 only.
+files. The port is published on 127.0.0.1 only. The container writes as user
+1000. If `id -u` prints another number, tell Docker your ids before you start it:
+
+```bash
+printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" >> .env
+```
 
 ## A model in brief
 
@@ -118,8 +134,13 @@ and `models/examples/` has a model for each analysis.
 
 ## Using it with an agent
 
-Build the packages, then register the MCP server with your client. For
-Claude Code:
+Register the MCP server with your client. For Claude Code, without a checkout:
+
+```bash
+claude mcp add mechflow -- npx --yes https://github.com/Yalton/mechflow/releases/download/v0.1.0/mechflow-0.1.0.tgz mcp --models /path/to/models
+```
+
+Or from a checkout you have built:
 
 ```bash
 claude mcp add mechflow -- node /path/to/mechflow/packages/mcp/dist/bin.js --models /path/to/mechflow/models

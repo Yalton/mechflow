@@ -10,6 +10,14 @@ Every tool path is resolved against the models root and rejected if it escapes
 it. Every write is validated with the core schema before it hits disk, so an
 invalid model is refused rather than written.
 
+## Without a checkout
+
+The release package starts the same server and needs only Node 22 or later:
+
+```bash
+npx --yes https://github.com/Yalton/mechflow/releases/download/v0.1.0/mechflow-0.1.0.tgz mcp --models /path/to/models
+```
+
 ## Build
 
 ```bash

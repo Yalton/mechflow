@@ -10,6 +10,9 @@ coverage/
 __pycache__/
 *.pyc
 
+# local Docker user ids (README.md, "With Docker")
+.env
+
 # editor / OS
 .DS_Store
 .idea/

@@ -58,4 +58,15 @@ smallest model you can), what you expected, and what happened.
 
 The local server has no authentication and is meant for your own machine. If
 you find a way to reach model files or the host from outside that, please
-report it privately to the maintainer rather than in a public issue.
+[report it privately](https://github.com/Yalton/mechflow/security/advisories/new)
+rather than in a public issue.
+
+## Making a release
+
+1. Set the new version in the root `package.json` and in the download links in
+   `README.md` and `docs/mcp.md`, and merge that.
+2. Run `pnpm -r build`, `node scripts/pack-release.mjs` and
+   `node scripts/smoke-release.mjs`. They write and try out
+   `dist/mechflow-<version>.tgz`.
+3. Tag the merged commit `v<version>`, create a GitHub release for the tag and
+   attach the `.tgz` file.
