@@ -76,18 +76,25 @@ files. The port is published on 127.0.0.1 only.
 
 ## A model in brief
 
+Save this as `models/campfire.yaml` and it appears in the app:
+
 ```yaml
 version: 1
 name: Campfire
 properties:
   - id: temperature
     kind: number
+  - id: flammable
+    kind: tag
+subsystems: []
 nodes:
   - id: fire
+    name: Fire
     kind: mechanic
     reads: []
     writes: [temperature]
   - id: wood
+    name: Wood
     kind: entity
     has: [flammable]
 edges:

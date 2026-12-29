@@ -242,16 +242,20 @@ description: optional
 properties:
   - id: temperature
     kind: number            # number | flag | tag
+  - id: flammable
+    kind: tag
 subsystems:
   - id: core
     name: Core
     tier: core              # core | support | flavor
 nodes:
   - id: fire
+    name: Fire              # required on every node
     kind: mechanic          # pool | source | drain | converter | gate |
     reads: []               # register | mechanic | entity
     writes: [temperature]
   - id: wood
+    name: Wood
     kind: entity
     has: [flammable]
 edges:
@@ -313,7 +317,7 @@ the analysis will flag them as a ghost edge.
   "name": "write_model",
   "arguments": {
     "path": "watershed.yaml",
-    "yaml": "version: 1\nname: Watershed\ndescription: Rain feeds a river.\nproperties:\n  - id: wetness\n    kind: number\nsubsystems:\n  - id: core\n    name: Core\n    tier: core\nnodes:\n  - id: rain\n    kind: mechanic\n    reads: []\n    writes: [wetness]\n  - id: river\n    kind: mechanic\n    reads: [wetness]\n    writes: [wetness]\nedges: []\nnoInteraction: []\ninvariants: []\n"
+    "yaml": "version: 1\nname: Watershed\ndescription: Rain feeds a river.\nproperties:\n  - id: wetness\n    kind: number\nsubsystems:\n  - id: core\n    name: Core\n    tier: core\nnodes:\n  - id: rain\n    name: Rain\n    kind: mechanic\n    reads: []\n    writes: [wetness]\n  - id: river\n    name: River\n    kind: mechanic\n    reads: [wetness]\n    writes: [wetness]\nedges: []\nnoInteraction: []\ninvariants: []\n"
   }
 }
 ```
