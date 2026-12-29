@@ -16,7 +16,7 @@ server, so an AI agent can build and analyse the same models you edit in the
 browser. Both work on plain YAML files in one folder, and changes from either
 side show up in the other within about a second.
 
-![A mechanic map in mechflow: fire, water, ice, electricity and wood linked by property reads and writes, with dashed ghost edges between mechanics that share properties but have no interaction](docs/images/mechanic-map.png)
+![mechflow playing an economy: the treasury runs dry while its chart draws, then a finding named "treasury starves for 17 steps" is picked and the graph highlights that pool](docs/images/demo.gif)
 
 ## What it does
 
@@ -38,7 +38,7 @@ side show up in the other within about a second.
 - **Agent access.** The MCP server exposes reading, writing, patching,
   analysis, simulation and search as tools. See [docs/mcp.md](docs/mcp.md).
 
-![An economy model in mechflow with a treasury, market, reserve and workshop linked by flows](docs/images/economy.png)
+![A mechanic map in mechflow: fire, water, ice, electricity and wood linked by property reads and writes, with dashed ghost edges between mechanics that share properties but have no interaction](docs/images/mechanic-map.png)
 
 ## Quick start
 
@@ -91,8 +91,8 @@ docker compose up --build
 ```
 
 This mounts `./models` into the container, so browser saves land in your
-files. The port is published on 127.0.0.1 only. The container writes as user
-1000. If `id -u` prints another number, tell Docker your ids before you start it:
+files. The port is published on 127.0.0.1 only. The container writes with user
+id 1000. If `id -u` prints another number, tell Docker your ids before you start it:
 
 ```bash
 printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" >> .env

@@ -61,6 +61,12 @@ you find a way to reach model files or the host from outside that, please
 [report it privately](https://github.com/Yalton/mechflow/security/advisories/new)
 rather than in a public issue.
 
+## Recording the demo
+
+`node scripts/record-demo.mjs CHROMIUM` records `docs/images/demo.gif` again from
+the built app, without opening a window. It needs ffmpeg, a Chromium binary and
+the `playwright-core` package.
+
 ## Making a release
 
 1. Set the new version in the root `package.json` and in the download links in
