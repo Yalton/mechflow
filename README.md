@@ -16,7 +16,7 @@ server, so an AI agent can build and analyse the same models you edit in the
 browser. Both work on plain YAML files in one folder, and changes from either
 side show up in the other within about a second.
 
-![mechflow playing an economy: the treasury runs dry while its chart draws, then a finding named "treasury starves for 17 steps" is picked and the graph highlights that pool](docs/images/demo.gif)
+![mechflow playing an economy: the treasury runs dry while its chart draws, then the finding that the treasury starves is picked and the graph highlights that pool](docs/images/demo.gif)
 
 ## What it does
 
