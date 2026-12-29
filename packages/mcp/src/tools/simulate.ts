@@ -92,7 +92,7 @@ export function registerSimulateTool(server: McpServer, modelsRoot: string): voi
         seed: z.number().int(),
         steps: z.number().int().positive().max(MAX_STEPS),
         interactive: z
-          .record(z.union([z.enum(["never", "always"]), z.number(), z.array(z.number().int())]))
+          .record(z.string(), z.union([z.enum(["never", "always"]), z.number(), z.array(z.number().int())]))
           .optional(),
         pools: z.array(z.string()).optional(),
         detail: z.enum(["summary", "full"]).optional(),

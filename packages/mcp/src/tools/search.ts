@@ -202,8 +202,8 @@ export function registerSearchTools(server: McpServer, modelsRoot: string): void
         rollouts: z.number().int().positive().optional(),
         actionsPerStep: z.number().int().positive().optional(),
         minMargin: z.number().min(0).optional(),
-        parameters: z.record(z.number()).optional(),
-        overrides: z.record(z.number()).optional(),
+        parameters: z.record(z.string(), z.number()).optional(),
+        overrides: z.record(z.string(), z.number()).optional(),
       },
     },
     async ({ path: rel, detail, ...options }) =>

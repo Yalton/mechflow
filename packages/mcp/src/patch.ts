@@ -48,10 +48,10 @@ export const PATCH_OP_NAMES = [
  */
 export const PatchOperationSchema = z.union([
   z.object({ op: z.literal("add_node"), node: z.any() }),
-  z.object({ op: z.literal("update_node"), id: z.string(), node: z.record(z.any()) }),
+  z.object({ op: z.literal("update_node"), id: z.string(), node: z.record(z.string(), z.any()) }),
   z.object({ op: z.literal("remove_node"), id: z.string() }),
   z.object({ op: z.literal("add_edge"), edge: z.any() }),
-  z.object({ op: z.literal("update_edge"), id: z.string(), edge: z.record(z.any()) }),
+  z.object({ op: z.literal("update_edge"), id: z.string(), edge: z.record(z.string(), z.any()) }),
   z.object({ op: z.literal("remove_edge"), id: z.string() }),
   z.object({ op: z.literal("add_property"), property: z.any() }),
   z.object({ op: z.literal("add_subsystem"), subsystem: z.any() }),

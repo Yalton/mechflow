@@ -34,13 +34,13 @@
     "@mechflow/core": "workspace:*",
     "@mechflow/files": "workspace:*",
     "chokidar": "^3.6.0",
-    "fflate": "^0.8.3",
-    "ws": "^8.18.0"
+    "fflate": "^0.8.4",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "@types/ws": "^8.5.10",
-    "typescript": "^5.6.3",
-    "vitest": "^2.1.4"
+    "@types/node": "^22.20.8",
+    "@types/ws": "^8.18.2",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
   }
 }

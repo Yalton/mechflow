@@ -22,22 +22,30 @@ import type {
  * result. Every field is documented so the schema doubles as a spec.
  */
 
-export const PropertySchema: z.ZodSchema<Property> = z.object({
+/** What the editor shows beside a field that is missing. */
+const REQUIRED = "Required";
+
+/** Any number YAML can hold. `capacity: .inf` is legal, and z.number() only takes finite numbers. */
+const AnyNumberSchema = z.union([z.number(), z.literal([Infinity, -Infinity])], {
+  error: (issue) => (issue.input === undefined ? REQUIRED : "expected a number"),
+});
+
+export const PropertySchema: z.ZodType<Property> = z.object({
   id: z.string().min(1, "property id must not be empty"),
   kind: z.enum(["number", "flag", "tag"]),
   description: z.string().optional(),
 });
 
-export const SubsystemSchema: z.ZodSchema<Subsystem> = z.object({
+export const SubsystemSchema: z.ZodType<Subsystem> = z.object({
   id: z.string().min(1, "subsystem id must not be empty"),
   name: z.string().min(1, "subsystem name must not be empty"),
   role: z.string().optional(),
   tier: z.enum(["core", "support", "flavor"]),
 });
 
-export const PositionSchema: z.ZodSchema<Position> = z.object({
-  x: z.number(),
-  y: z.number(),
+export const PositionSchema: z.ZodType<Position> = z.object({
+  x: AnyNumberSchema,
+  y: AnyNumberSchema,
   pinned: z.boolean().optional(),
 });
 
@@ -51,8 +59,8 @@ export const PoolNodeSchema = z.object({
   name: z.string().min(1),
   subsystem: z.string().optional(),
   position: PositionSchema.optional(),
-  capacity: z.number().optional(),
-  start: z.number(),
+  capacity: AnyNumberSchema.optional(),
+  start: AnyNumberSchema,
   activation: ActivationSchema.optional(),
   act: z.enum(["pull", "push"]).optional(),
   flowMode: FlowModeSchema.optional(),
@@ -64,10 +72,10 @@ export const SourceNodeSchema = z.object({
   name: z.string().min(1),
   subsystem: z.string().optional(),
   position: PositionSchema.optional(),
-  rate: z.number(),
+  rate: AnyNumberSchema,
   activation: ActivationSchema.optional(),
-  act: z.literal("push", { errorMap: () => ({ message: "a source always pushes" }) }).optional(),
-  flowMode: z.literal("all", { errorMap: () => ({ message: "a source always moves its full rate" }) }).optional(),
+  act: z.literal("push", { error: "a source always pushes" }).optional(),
+  flowMode: z.literal("all", { error: "a source always moves its full rate" }).optional(),
 });
 
 export const DrainNodeSchema = z.object({
@@ -76,9 +84,9 @@ export const DrainNodeSchema = z.object({
   name: z.string().min(1),
   subsystem: z.string().optional(),
   position: PositionSchema.optional(),
-  rate: z.number(),
+  rate: AnyNumberSchema,
   activation: ActivationSchema.optional(),
-  act: z.literal("pull", { errorMap: () => ({ message: "a drain can only pull" }) }).optional(),
+  act: z.literal("pull", { error: "a drain can only pull" }).optional(),
   flowMode: FlowModeSchema.optional(),
 });
 
@@ -88,12 +96,12 @@ export const ConverterNodeSchema = z.object({
   name: z.string().min(1),
   subsystem: z.string().optional(),
   position: PositionSchema.optional(),
-  inputs: z.array(z.object({ resource: z.string().min(1), amount: z.number() })),
-  outputs: z.array(z.object({ resource: z.string().min(1), amount: z.number() })),
+  inputs: z.array(z.object({ resource: z.string().min(1), amount: AnyNumberSchema })),
+  outputs: z.array(z.object({ resource: z.string().min(1), amount: AnyNumberSchema })),
   maxActivationsPerStep: z.number().int().optional(),
   activation: ActivationSchema.optional(),
-  act: z.literal("pull", { errorMap: () => ({ message: "a converter always pulls" }) }).optional(),
-  flowMode: z.literal("all", { errorMap: () => ({ message: "a converter always needs all its inputs" }) }).optional(),
+  act: z.literal("pull", { error: "a converter always pulls" }).optional(),
+  flowMode: z.literal("all", { error: "a converter always needs all its inputs" }).optional(),
 });
 
 export const GateNodeSchema = z.object({
@@ -134,7 +142,7 @@ export const EntityNodeSchema = z.object({
   has: z.array(z.string().min(1)),
 });
 
-export const NodeSchema: z.ZodSchema<Node> = z.discriminatedUnion("kind", [
+export const NodeSchema: z.ZodType<Node> = z.discriminatedUnion("kind", [
   PoolNodeSchema,
   SourceNodeSchema,
   DrainNodeSchema,
@@ -145,7 +153,7 @@ export const NodeSchema: z.ZodSchema<Node> = z.discriminatedUnion("kind", [
   EntityNodeSchema,
 ]);
 
-export const EdgeSchema: z.ZodSchema<Edge> = z.object({
+export const EdgeSchema: z.ZodType<Edge> = z.object({
   id: z.string().min(1),
   kind: z.enum(["flow", "state", "interaction"]),
   from: z.string().min(1),
@@ -170,22 +178,22 @@ export const InvariantSchema = z.object({
   expr: z.string().optional(),
 });
 
-export const EndConditionSchema: z.ZodSchema<EndCondition> = z.object({
+export const EndConditionSchema: z.ZodType<EndCondition> = z.object({
   id: z.string().min(1),
   description: z.string().min(1),
   expr: z.string().min(1),
 });
 
-export const ParameterSchema: z.ZodSchema<Parameter> = z.object({
+export const ParameterSchema: z.ZodType<Parameter> = z.object({
   id: z.string().min(1),
   description: z.string().min(1),
-  value: z.number(),
-  min: z.number(),
-  max: z.number(),
+  value: AnyNumberSchema,
+  min: AnyNumberSchema,
+  max: AnyNumberSchema,
   integer: z.boolean().optional(),
 });
 
-export const ObjectiveSchema: z.ZodSchema<Objective> = z.object({
+export const ObjectiveSchema: z.ZodType<Objective> = z.object({
   id: z.string().min(1),
   description: z.string().min(1),
   expr: z.string().min(1),
@@ -193,7 +201,7 @@ export const ObjectiveSchema: z.ZodSchema<Objective> = z.object({
   sense: z.enum(["max", "min"]),
 });
 
-export const StrategySchema: z.ZodSchema<Strategy> = z.object({
+export const StrategySchema: z.ZodType<Strategy> = z.object({
   id: z.string().min(1),
   description: z.string().min(1),
   intended: z.boolean().optional(),
@@ -432,7 +440,9 @@ export const ModelSchema = ModelBaseSchema.superRefine((val, ctx) => {
 });
 
 export function validateModel(input: unknown): ValidateResult {
-  const result = ModelSchema.safeParse(input);
+  const result = ModelSchema.safeParse(input, {
+    error: (issue) => (issue.code === "invalid_type" && issue.input === undefined ? REQUIRED : undefined),
+  });
   if (result.success) {
     return { ok: true, model: result.data as Model };
   }
