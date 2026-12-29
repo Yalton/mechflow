@@ -60,9 +60,14 @@ Server options:
 
 - `--models <dir>` sets the folder of YAML models (default `./models`).
 - `--port <n>` sets the port (default 3000).
+- `--host <address>` sets the address to listen on (default `127.0.0.1`).
+- `--allow-host <name>` lets a browser open mechflow under another host name,
+  for example behind a reverse proxy. Repeat it for more names. `localhost`
+  and plain IP addresses always work.
 
 The server listens on 127.0.0.1 only and has no authentication, so it is
-meant for your own machine. It serves `packages/web/dist` relative to the
+meant for your own machine. It answers only its own web page and programs that
+are not web pages, such as scripts and the MCP server. It serves `packages/web/dist` relative to the
 current directory, so start it from the repository root.
 
 ### With Docker

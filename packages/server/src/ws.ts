@@ -1,5 +1,6 @@
 import type { Server as HttpServer } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
+import type { AccessCheck } from "./access.js";
 
 /**
  * WebSocket endpoint for live updates.
@@ -18,10 +19,18 @@ export const WS_PATH = "/ws";
 
 /**
  * Register the `/ws` upgrade handler on `server` and return a broadcaster for
- * pushing change notifications to connected clients.
+ * pushing change notifications to connected clients. Upgrades that `access`
+ * refuses get a 403.
  */
-export function attachWebSocketServer(server: HttpServer): Broadcaster {
-  const wss = new WebSocketServer({ server, path: WS_PATH });
+export function attachWebSocketServer(server: HttpServer, access: AccessCheck): Broadcaster {
+  const wss = new WebSocketServer({
+    server,
+    path: WS_PATH,
+    verifyClient: ({ req }, done) => {
+      const refusal = access(req);
+      done(refusal === null, 403, refusal ?? undefined);
+    },
+  });
 
   wss.on("connection", (ws) => {
     const drop = (): void => {

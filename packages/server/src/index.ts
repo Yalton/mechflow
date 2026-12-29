@@ -1,5 +1,6 @@
 import http from "node:http";
 import { join } from "node:path";
+import { createAccessCheck, type AccessCheck } from "./access.js";
 import { createRequestHandler } from "./api.js";
 import { createWatcher } from "./watch.js";
 import { attachWebSocketServer } from "./ws.js";
@@ -12,6 +13,8 @@ export interface ServerOptions {
   modelsRoot?: string;
   /** Directory served as static files (default: `<cwd>/packages/web/dist`). */
   webDist?: string;
+  /** Extra host names a browser may use to reach the server. */
+  allowedHosts?: string[];
 }
 
 export const DEFAULT_MODELS_ROOT = join(process.cwd(), "models");
@@ -24,10 +27,24 @@ export const DEFAULT_WEB_DIST = join(process.cwd(), "packages", "web", "dist");
  */
 export function createServer(options: ServerOptions = {}): http.Server {
   const { modelsRoot = DEFAULT_MODELS_ROOT, webDist = DEFAULT_WEB_DIST } = options;
-  const handler = createRequestHandler(modelsRoot, webDist);
-  return http.createServer(handler);
+  return createGuardedServer(modelsRoot, webDist, createAccessCheck(options.allowedHosts));
 }
 
+function createGuardedServer(modelsRoot: string, webDist: string, access: AccessCheck): http.Server {
+  const handler = createRequestHandler(modelsRoot, webDist);
+  return http.createServer((req, res) => {
+    const refusal = access(req);
+    if (refusal !== null) {
+      // Close the connection instead of reading a body we will not use.
+      res.writeHead(403, { "content-type": "application/json; charset=utf-8", connection: "close" });
+      res.end(JSON.stringify({ error: refusal }, null, 2));
+      return;
+    }
+    return handler(req, res);
+  });
+}
+
+export { createAccessCheck } from "./access.js";
 export { createRequestHandler } from "./api.js";
 export {
   handleListModels,
@@ -55,9 +72,10 @@ export interface ServerHandle {
  * `close` cleanly stops the watcher and the listener.
  */
 export async function serve(options: ServerOptions = {}): Promise<ServerHandle> {
-  const { modelsRoot = DEFAULT_MODELS_ROOT } = options;
-  const server = createServer(options);
-  const broadcaster = attachWebSocketServer(server);
+  const { modelsRoot = DEFAULT_MODELS_ROOT, webDist = DEFAULT_WEB_DIST } = options;
+  const access = createAccessCheck(options.allowedHosts);
+  const server = createGuardedServer(modelsRoot, webDist, access);
+  const broadcaster = attachWebSocketServer(server, access);
   const watcher = createWatcher(modelsRoot, (event) => broadcaster.sendAll(event));
   return {
     server,
