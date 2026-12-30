@@ -10,6 +10,9 @@ import { createServer } from "../src/index.js";
 const modelsRoot = mkdtempSync(join(tmpdir(), "mechflow-archive-"));
 const webDist = mkdtempSync(join(tmpdir(), "mechflow-archive-web-"));
 const server = createServer({ modelsRoot, webDist });
+// The client shares this process. Making thousands of folders blocks it past the
+// 5 s idle limit, and the next request would then race the server closing its connection.
+server.keepAliveTimeout = 0;
 let base: string;
 const yaml = "version: 1\nname: Gold snowball\n";
 
